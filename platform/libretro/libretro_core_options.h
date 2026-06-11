@@ -116,6 +116,43 @@ struct retro_core_option_definition option_defs_us[] = {
       },
       "0",
    },
+   {
+      "fake08_audio",
+      "Audio Output",
+      "Disable audio to free CPU on slow devices (PICO-8 audio synthesis is CPU-heavy).",
+      {
+         { "enabled",  NULL },
+         { "disabled", NULL },
+         { NULL, NULL },
+      },
+      "enabled",
+   },
+   {
+      "fake08_frameskip",
+      "Frame Skip",
+      "Skip rendering on some frames to gain speed (game logic still runs). Higher = faster but choppier.",
+      {
+         { "0", "disabled" },
+         { "1", "1 frame" },
+         { "2", "2 frames" },
+         { "3", "3 frames" },
+         { NULL, NULL },
+      },
+      "0",
+   },
+   {
+      "fake08_audio_channels",
+      "Audio Channels",
+      "How many of PICO-8's 4 sound channels to synthesize. Fewer = faster (drops the higher voices).",
+      {
+         { "4", "4 (all)" },
+         { "3", "3" },
+         { "2", "2" },
+         { "1", "1" },
+         { NULL, NULL },
+      },
+      "4",
+   },
    { NULL, NULL, NULL, {{0}}, NULL },
 };
 

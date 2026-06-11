@@ -611,9 +611,13 @@ void Vm::deserializeCartDataToMemory(std::string cartDataStr) {
     }
 }
 
-bool Vm::Step(){
+bool Vm::Step(bool skipDraw){
     _picoFrameCount++;
     bool ret = false;
+    /* Frameskip: tell the Lua main loop to skip _draw() this frame (game logic
+     * still runs). Skips the expensive sprite/map rendering to gain speed. */
+    lua_pushboolean(_luaState, skipDraw ? 1 : 0);
+    lua_setglobal(_luaState, "__z8_skipdraw");
     lua_getglobal(_luaState, "__z8_tick");
     int status = lua_pcall(_luaState, 0, 1, 0);
     if (status != LUA_OK)

@@ -23,7 +23,7 @@
 #include <codecvt>
 #include <cstring>
 #include <regex>
-#include <string_view>
+#include "cxx17compat.h"
 #include <map>
 
 #include "emojiconversion.h"

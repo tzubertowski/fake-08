@@ -547,7 +547,7 @@ function __z8_run_cart(cart_code)
                     if (_update) _update()
                 end
                 if _draw then
-                    _draw()
+                    if (not __z8_skipdraw) _draw()
                     flip()
                 else
                     yield()

@@ -118,4 +118,9 @@ class Audio {
     void FillMonoAudioBuffer(void *audioBuffer,size_t offset, size_t size);
 
     void setPaused(bool paused);
+
+    /* Max PICO-8 audio voices to synthesize (1..4). Lower = less CPU; the
+     * skipped higher channels go silent. Channel 0 (music timing) is always
+     * synthesized. Set from the libretro fake08_audio_channels option. */
+    int maxChannels = 4;
 };

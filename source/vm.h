@@ -78,7 +78,7 @@ class Vm {
     bool LoadCart(const unsigned char* cartData, size_t size, bool loadBiosOnFail = true);
 
     // void UpdateAndDraw();
-    bool Step();
+    bool Step(bool skipDraw = false);
 
     uint8_t* GetPicoInteralFb();
     uint8_t* GetScreenPaletteMap();

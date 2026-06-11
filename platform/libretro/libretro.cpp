@@ -29,7 +29,7 @@ static retro_log_printf_t log_cb;
 
 
 
-#define SAMPLERATE 22050
+#define SAMPLERATE 11025
 #define SAMPLESPERFRAME (SAMPLERATE / 30)
 #define NUM_BUFFERS 2
 const size_t audioBufferSize = SAMPLESPERFRAME * NUM_BUFFERS;
@@ -40,6 +40,8 @@ const int PicoScreenWidth = 128;
 const int PicoScreenHeight = 128;
 
 static int scale = 1;
+static bool audio_enabled = true;
+static int frameskip = 0;     /* 0 = draw every frame; N = skip N draws between drawn frames */
 static int crop_h_left = 0;
 static int crop_h_right = 0;
 static int crop_v_top = 0;
@@ -90,6 +92,19 @@ static void check_variables(bool startup)
         }
     }
 
+    var.key = "fake08_audio";
+    if (enviro_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+        audio_enabled = (strcmp(var.value, "disabled") != 0);
+
+    var.key = "fake08_frameskip";
+    if (enviro_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+        frameskip = atoi(var.value);
+
+    var.key = "fake08_audio_channels";
+    if (enviro_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value && _audio) {
+        int n = atoi(var.value);
+        if (n >= 1 && n <= 4) _audio->maxChannels = n;
+    }
 
     var.key = "fake08_crop_h_left";
 
@@ -274,7 +289,7 @@ EXPORT void retro_get_system_av_info(struct retro_system_av_info *info)
     info->geometry.max_height = PicoScreenHeight * scale;
     info->geometry.aspect_ratio = 1.0f;
     info->timing.fps = 60.f;
-    info->timing.sample_rate = 22050.f;
+    info->timing.sample_rate = 11025.f;
 
     retro_pixel_format pf = RETRO_PIXEL_FORMAT_RGB565;
     enviro_cb(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &pf);
@@ -400,12 +415,15 @@ EXPORT void retro_run()
     
     setInputState(currKDown, currKHeld, picoMouseX, picoMouseY, mouseBtnState);
 
-    _vm->Step();
-    //_vm->UpdateAndDraw();
+    // Frameskip: skip _draw on N of every N+1 frames (logic still runs) for speed.
+    static int drawCounter = 0;
+    bool skipDraw = (frameskip > 0) && ((drawCounter % (frameskip + 1)) != 0);
+    drawCounter++;
+    _vm->Step(skipDraw);
     kHeld = currKHeld;
     kDown = currKDown;
 
-    if (frame % 2 == 0) {
+    if (audio_enabled && frame % 2 == 0) {
         _audio->FillAudioBuffer(&audioBuffer, 0, SAMPLESPERFRAME);
         audio_batch_cb(audioBuffer, SAMPLESPERFRAME);
     }

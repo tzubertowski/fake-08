@@ -1,3 +1,4 @@
+#include "cxx17compat.h"
 #pragma once
 
 //std::clamp is in c++17, but not c++11

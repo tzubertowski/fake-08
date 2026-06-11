@@ -26,7 +26,7 @@ static float rand_float()
 
 float synth::waveform(synth_param &params)
 {
-    using std::fabs, std::fmod;
+    using std::fabs; using std::fmod;
 
     float advance = params.phi;
     float t = fmod(advance, 1.f);

@@ -1,3 +1,4 @@
+#include "cxx17compat.h"
 #include "Audio.h"
 #include "synth.h"
 #include "filter.h"
@@ -238,7 +239,7 @@ void Audio::api_music(int pattern, int16_t fade_len, int16_t mask){
 }
 
 void Audio::set_music_pattern(int pattern) {
-    using std::max, std::min;
+    using std::max; using std::min;
 
     // stop all previously playing music sounds
     for (int n = 0; n < 4; ++n)
@@ -351,8 +352,19 @@ void Audio::launch_sfx(int16_t sfx, int16_t chan, float offset, float length, bo
 
 static float key_to_freq(float key)
 {
-    using std::exp2;
-    return 440.f * exp2((key - 33.f) / 12.f);
+    /* Called per-sample per-channel from the synth. exp2() is a slow double
+     * libm call on the -mfp32 74Kc, so cache the integer PICO-8 keys (0..63,
+     * the common case) in a table and only fall back to exp2f() for the rare
+     * fractional keys produced by slides/vibrato. */
+    static float tbl[64];
+    static bool init = false;
+    if (!init) {
+        for (int k = 0; k < 64; ++k) tbl[k] = 440.f * exp2f((k - 33.f) / 12.f);
+        init = true;
+    }
+    int ik = (int)key;
+    if (key == (float)ik && ik >= 0 && ik < 64) return tbl[ik];
+    return 440.f * exp2f((key - 33.f) / 12.f);
 }
 
 int16_t Audio::getCurrentSfxId(int channel){
@@ -381,7 +393,7 @@ void Audio::update_sfx_state(sfx_state& cur_sfx, z8::synth_param& new_synth,
                               float freq_factor, float length, bool is_music, 
                               bool can_loop, bool half_rate, double inv_frames_per_second)
 {
-    using std::fabs, std::fmod, std::floor, std::max;
+    using std::fabs; using std::fmod; using std::floor; using std::max;
 
     if (cur_sfx.sfx == -1) return;
 
@@ -596,8 +608,8 @@ void Audio::FillAudioBuffer(void *audioBuffer, size_t offset, size_t size){
 
         bool is_pause = _memory->drawState.soundPauseState == 1;
 
-        for (int chan = 0; chan < 4; ++chan) {
-            double inv_frames_per_second = ((_memory->hwState.half_rate & (1 << chan)) ? 0.5 : 1.0) / 22050.0;
+        for (int chan = 0; chan < maxChannels; ++chan) {
+            double inv_frames_per_second = ((_memory->hwState.half_rate & (1 << chan)) ? 0.5 : 1.0) / 11025.0;
 
             sfxChannel& channel_state = _audioState._sfxChannels[chan];
 
@@ -768,11 +780,10 @@ void Audio::FillAudioBuffer(void *audioBuffer, size_t offset, size_t size){
             channel_state.reverb_4[channel_state.reverb_index % 732] = value;
             ++channel_state.reverb_index;
 
-            float value_damp1 = channel_state.damp1.run(value);
-            if (chan_damp1_value > 0.0f) value = lerp(value, value_damp1, chan_damp1_value);
-
-            float value_damp2 = channel_state.damp2.run(value);
-            if (chan_damp2_value > 0.0f) value = lerp(value, value_damp2, chan_damp2_value);
+                        /* Only run the dampen biquads when actually used (was unconditional,
+             * ~88k wasted filter evals/sec on carts that don't use dampen). */
+            if (chan_damp1_value > 0.0f) value = lerp(value, channel_state.damp1.run(value), chan_damp1_value);
+            if (chan_damp2_value > 0.0f) value = lerp(value, channel_state.damp2.run(value), chan_damp2_value);
 
             int16_t chan_sample = (int16_t)(32767.99f * std::clamp(value, -0.99f, 0.99f));
 
@@ -816,8 +827,8 @@ void Audio::FillMonoAudioBuffer(void *audioBuffer, size_t offset, size_t size){
 
         bool is_pause = _memory->drawState.soundPauseState == 1;
 
-        for (int chan = 0; chan < 4; ++chan) {
-            double inv_frames_per_second = ((_memory->hwState.half_rate & (1 << chan)) ? 0.5 : 1.0) / 22050.0;
+        for (int chan = 0; chan < maxChannels; ++chan) {
+            double inv_frames_per_second = ((_memory->hwState.half_rate & (1 << chan)) ? 0.5 : 1.0) / 11025.0;
 
             sfxChannel& channel_state = _audioState._sfxChannels[chan];
 
@@ -980,11 +991,10 @@ void Audio::FillMonoAudioBuffer(void *audioBuffer, size_t offset, size_t size){
             channel_state.reverb_4[channel_state.reverb_index % 732] = value;
             ++channel_state.reverb_index;
 
-            float value_damp1 = channel_state.damp1.run(value);
-            if (chan_damp1_value > 0.0f) value = lerp(value, value_damp1, chan_damp1_value);
-
-            float value_damp2 = channel_state.damp2.run(value);
-            if (chan_damp2_value > 0.0f) value = lerp(value, value_damp2, chan_damp2_value);
+                        /* Only run the dampen biquads when actually used (was unconditional,
+             * ~88k wasted filter evals/sec on carts that don't use dampen). */
+            if (chan_damp1_value > 0.0f) value = lerp(value, channel_state.damp1.run(value), chan_damp1_value);
+            if (chan_damp2_value > 0.0f) value = lerp(value, channel_state.damp2.run(value), chan_damp2_value);
 
             int16_t chan_sample = (int16_t)(32767.99f * std::clamp(value, -0.99f, 0.99f));
 
