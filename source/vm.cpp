@@ -171,17 +171,17 @@ bool _initializeLuaState(lua_State* luaState) {
     // we call this function to establish the default global state of things not to save in the save state
     // needs to be called after globals are loaded but before the cart is run, or _init is called
     //TODO: move these calls to the glue code?
-    // lua_getglobal(luaState, "eris");
-	// lua_getfield(luaState, -1, "init_persist_all");
+    lua_getglobal(luaState, "eris");
+	lua_getfield(luaState, -1, "init_persist_all");
 
-    // if (lua_pcall(luaState, 0, 0, 0)){
-    //     Logger_Write("Error setting up lua persistence: %s\n", lua_tostring(luaState, -1));
-    //     lua_pop(luaState, 1);
-    //     return false;
-    // }
+    if (lua_pcall(luaState, 0, 0, 0)) {
+        Logger_Write("Error setting up lua persistence: %s\n", lua_tostring(luaState, -1));
+        lua_pop(luaState, 2);
+        return false;
+    }
 
     // //pop the eris.init_persist_all fuction off the stack now that we're done with it
-    // lua_pop(luaState, 1);
+    lua_pop(luaState, 1);
 
 
     return true;
@@ -1524,4 +1524,3 @@ void Vm::deserializeLuaState(const char* src, size_t len) {
 	}
 	lua_pop(_luaState, 1);
 }
-
