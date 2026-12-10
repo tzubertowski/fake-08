@@ -27,7 +27,9 @@ static uint8_t stubMouseBtns;
 std::string _currentCartDirectory;
 
 void setInputState(uint8_t kDown, uint8_t kHeld, int16_t mouseX, int16_t mouseY, uint8_t mouseBtns) {
-    stubCurrKDown = kDown;
+    //a press can start on a frame in which the cart does not read its buttons (30 fps carts update every other
+    //frame), so keep new presses until scanInput hands them over
+    stubCurrKDown |= kDown;
     stubCurrKHeld = kHeld;
     stubMouseX = mouseX;
     stubMouseY = mouseY;
@@ -66,7 +68,10 @@ void Host::forceStretch(StretchOption newStretch) {
 
 
 InputState_t Host::scanInput(){
-    return InputState_t {stubCurrKDown, stubCurrKHeld, stubMouseX, stubMouseY, stubMouseBtns, stubCurrKBdown, stubCurrKBkey};
+    //a press that was already released again still counts as held for this one update
+    InputState_t state {stubCurrKDown, (uint8_t)(stubCurrKHeld | stubCurrKDown), stubMouseX, stubMouseY, stubMouseBtns, stubCurrKBdown, stubCurrKBkey};
+    stubCurrKDown = 0;
+    return state;
 }
 
 bool Host::shouldQuit() {
