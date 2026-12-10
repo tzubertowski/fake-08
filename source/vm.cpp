@@ -241,6 +241,7 @@ Vm::Vm(
         _cleanupDeps(false),
         //_targetFps(30),
         _picoFrameCount(0),
+        _lastButtonUpdateFrame(0),
         _cartChangeQueued(false),
         _nextCartKey(""),
         _cartLoadError(""),
@@ -1212,7 +1213,10 @@ void Vm::update_buttons() {
         return;
     }
     
-    _input->SetState(inputState.KDown, inputState.KHeld);
+    //btnp auto-repeat counts 60 Hz steps, not calls: _update60 carts and flip() can both read the buttons in one step
+    int ticks = _picoFrameCount - _lastButtonUpdateFrame;
+    _lastButtonUpdateFrame = _picoFrameCount;
+    _input->SetState(inputState.KDown, inputState.KHeld, ticks < 0 ? 0 : ticks);
     if (_memory->drawState.devkitMode) {
         _input->SetMouse(inputState.mouseX, inputState.mouseY, inputState.mouseBtnState);
         _input->SetKeyboard(inputState.KBdown,inputState.KBkey);

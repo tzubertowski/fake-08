@@ -8,6 +8,7 @@ class Input{
 	uint8_t _currentKDown;
     uint8_t _currentKHeld;
 
+	//0 while the button is up, otherwise 1 + the 60 Hz ticks it has been held
 	uint16_t _framesHeld[8];
 
     int16_t _mouseX;
@@ -18,7 +19,7 @@ class Input{
 	
     public:
     Input(PicoRam* memory);
-    void SetState(uint8_t kdown, uint8_t kheld);
+    void SetState(uint8_t kdown, uint8_t kheld, int ticks = 1);
     void SetMouse(int16_t mouseX, int16_t mouseY, uint8_t mouseBtnState);
 	
     void SetKeyboard(bool kbdown, std::string kbkey);
